@@ -40,6 +40,21 @@ function App() {
     }
   };
 
+  const handleApproval = async (id, estado, justificacion = '') => {
+    try {
+      const res = await fetch(`http://localhost:3001/solicitudes/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ estado, justificacion_rechazo: justificacion })
+      });
+      if(res.ok) {
+        fetchSolicitudes();
+      }
+    } catch(err) {
+      console.error(err);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-100 p-8">
       <h1 className="text-3xl font-bold text-blue-800 mb-8">Educando S.A. - Compras</h1>
@@ -59,19 +74,33 @@ function App() {
           </form>
         </div>
 
-        {/* Lista Básica (Para Bandeja) */}
+        {/* Bandeja del Jefe (HU-02) */}
         <div className="bg-white p-6 rounded shadow">
-          <h2 className="text-xl font-semibold mb-4 text-gray-700">Mis Solicitudes</h2>
+          <h2 className="text-xl font-semibold mb-4 text-gray-700">Bandeja de Aprobaciones (Jefe)</h2>
           <ul className="space-y-3">
             {solicitudes.map(sol => (
-              <li key={sol.id} className="p-3 border rounded flex justify-between items-center bg-gray-50">
-                <div>
-                  <p className="font-semibold text-gray-800">{sol.item} (x{sol.cantidad})</p>
-                  <p className="text-sm text-gray-500">Centro: {sol.centro_costos} | ${sol.monto_estimado}</p>
+              <li key={sol.id} className="p-3 border rounded flex flex-col gap-2 bg-gray-50">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <p className="font-semibold text-gray-800">{sol.item} (x{sol.cantidad})</p>
+                    <p className="text-sm text-gray-500">Centro: {sol.centro_costos} | ${sol.monto_estimado}</p>
+                  </div>
+                  <span className={`px-3 py-1 rounded text-sm font-bold ${sol.estado === 'PENDIENTE' ? 'bg-yellow-200 text-yellow-800' : typeof sol.estado === 'string' && sol.estado.includes('REJECT') ? 'bg-red-200 text-red-800' : sol.estado === 'REQUIRES_FINANCES' ? 'bg-purple-200 text-purple-800' : 'bg-green-200 text-green-800'}`}>
+                    {sol.estado}
+                  </span>
                 </div>
-                <span className={`px-3 py-1 rounded text-sm font-bold ${sol.estado === 'PENDIENTE' ? 'bg-yellow-200 text-yellow-800' : typeof sol.estado === 'string' && sol.estado.includes('REJECT') ? 'bg-red-200 text-red-800' : 'bg-green-200 text-green-800'}`}>
-                  {sol.estado}
-                </span>
+                {sol.estado === 'PENDIENTE' && (
+                  <div className="flex justify-end gap-2 mt-2 pt-2 border-t">
+                    <button onClick={() => handleApproval(sol.id, 'APPROVED')} className="bg-green-600 text-white px-3 py-1 text-sm rounded hover:bg-green-700">Aprobar</button>
+                    <button onClick={() => {
+                      const motivo = prompt("Ingrese motivo de rechazo:");
+                      if(motivo) handleApproval(sol.id, 'REJECTED', motivo);
+                    }} className="bg-red-600 text-white px-3 py-1 text-sm rounded hover:bg-red-700">Rechazar</button>
+                  </div>
+                )}
+                {sol.justificacion_rechazo && (
+                  <p className="text-xs text-red-600 italic">Motivo: {sol.justificacion_rechazo}</p>
+                )}
               </li>
             ))}
             {solicitudes.length === 0 && <p className="text-gray-500 text-sm">No hay solicitudes cargadas.</p>}
